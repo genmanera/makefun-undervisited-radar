@@ -21,6 +21,11 @@ confident first — or an empty list when the week has no breakout.
 - **Ensemble of 3 logistic regressions** (regularisation λ = 1.0 / 2.0 / 5.0),
   fitted on the 12 public practice snapshots; the reported probability is
   the mean of the three models. Picks need P ≥ 0.20.
+- **Launch discount**: a game with fewer than 4 days of nonzero traffic
+  has its probability halved — a 1–3 day spike is thin evidence (only 3
+  of 12 such high-probability launches broke out on the practice set).
+  This lifted p02 from 0.23 to 0.39, p05 from 0.51 to 0.64 and p06 from
+  0.51 to 0.54, with no case regressing.
 - **Platform gate**: if the log-linear slope of total daily visits across
   all games is below 0.008, the week is treated as a no-breakout week and
   the answer is an empty list.
@@ -36,7 +41,10 @@ python3 main.py <snapshot.in> <answer.out>
 ## Validation (local, kit checker)
 
 - Example `ex1`: score 1.0.
-- Practice snapshots `p01`–`p12`: 9/12 pass the 0.4 bar, and all 3
-  no-breakout weeks are answered with an empty list (leave-one-case-out CV).
+- Practice snapshots `p01`–`p12`: 10/12 pass the 0.4 bar (p01 0.00,
+  p02 0.39, p03 0.77, p04 0.51, p05 0.64, p06 0.54, p07 0.51, p08 0.87,
+  p09 0.50); total practice score 7.72 vs 7.41 before the launch
+  discount, with no case regressing. All 3 no-breakout weeks are
+  answered with an empty list (p10–p12 score 1.0).
 - Deterministic: repeated runs produce byte-identical output.
-- Under 2 seconds per case.
+- Under 2 seconds per case (max ~0.1 s measured).

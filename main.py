@@ -7,7 +7,10 @@ pass 100,000 visits within the following month.
 
 Model: ensemble of three logistic regressions (lambda 1.0 / 2.0 / 5.0)
 over 21 hand-built features, averaged. A platform-slope gate returns
-an empty list for quiet weeks (no breakout expected).
+an empty list for quiet weeks (no breakout expected). A launch discount
+halves the probability of games with fewer than 4 days of nonzero
+traffic: a 1-3 day spike is thin evidence, and on the 12 practice
+snapshots only 3 of 12 such high-probability launches broke out.
 
 Usage:
     python3 main.py <input.json> <output.json>
@@ -52,6 +55,13 @@ TARGET_DAYS = 30
 P_THRESHOLD = 0.20
 PLATFORM_SLOPE_MIN = 0.008
 MAX_RANKED = 10
+# Launch discount: a game with fewer than 4 days of nonzero traffic has
+# only a 1-3 day spike to judge by, and on the 12 practice snapshots just
+# 3 of 12 such high-probability launches actually broke out. Halve their
+# probability instead of excluding them outright (18% of all breakouts
+# are young launches, so a hard exclusion would cost real picks).
+LAUNCH_MIN_ACTIVE_DAYS = 4
+LAUNCH_DISCOUNT = 0.5
 
 
 def _mean(xs):
@@ -166,6 +176,11 @@ def rank(snapshot):
         if visits is None or visits >= ELIGIBLE_VISITS:
             continue
         p = predict(features(g))
+        # Young launches: 1-3 days of nonzero traffic is a thin signal;
+        # a one-day spike can clear the threshold on noise alone.
+        active = sum(1 for v in (g.get("daily_visits") or []) if v > 0)
+        if active < LAUNCH_MIN_ACTIVE_DAYS:
+            p *= LAUNCH_DISCOUNT
         if p >= P_THRESHOLD:
             scored.append((-p, str(g.get("id")), p))
     scored.sort()
